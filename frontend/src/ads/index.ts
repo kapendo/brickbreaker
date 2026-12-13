@@ -11,6 +11,8 @@ if (Constants.executionEnvironment !== ExecutionEnvironment.StoreClient) {
 }
 
 export const adsAvailable = !!mod;
+export const adsModule = mod;
+export const bannerId = process.env.EXPO_PUBLIC_ADMOB_BANNER_ID || mod?.TestIds?.ADAPTIVE_BANNER;
 
 const interstitialId = process.env.EXPO_PUBLIC_ADMOB_INTERSTITIAL_ID || mod?.TestIds?.INTERSTITIAL;
 const rewardedId = process.env.EXPO_PUBLIC_ADMOB_REWARDED_ID || mod?.TestIds?.REWARDED;

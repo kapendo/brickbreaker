@@ -5,12 +5,21 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { adsAvailable, showInterstitial, showRewarded } from "@/src/ads";
 import { makeStyles, useTheme } from "@/src/theme";
 
-type Props = { level: number; seconds: number; rewarded: boolean; onDone: () => void };
+type Props = {
+  level: number;
+  seconds: number;
+  rewarded: boolean;
+  onDone: () => void;
+  title?: string;
+  body?: string;
+  doneLabel?: string;
+  onCancel?: () => void;
+};
 
 // Simulated video length used where real ads cannot run (Expo Go / web preview).
 const DEMO_VIDEO_SECONDS = 15;
 
-export function AdBreak({ level, seconds, rewarded, onDone }: Props) {
+export function AdBreak({ level, seconds, rewarded, onDone, title, body, doneLabel, onCancel }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -75,11 +84,11 @@ export function AdBreak({ level, seconds, rewarded, onDone }: Props) {
   if (!rewarded) {
     return (
       <View testID="ad-break-screen" style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-        <Text style={styles.kicker}>BÖLÜM {level}</Text>
-        <Text style={styles.title}>Reklam Arası...</Text>
+        <Text style={styles.kicker}>LEVEL {level}</Text>
+        <Text style={styles.title}>Ad Break...</Text>
         <Text testID="ad-break-countdown" style={styles.count}>{left}</Text>
         <Text style={styles.note}>
-          {adsAvailable ? "Bölüm birazdan başlıyor" : "Gerçek reklamlar yayınlanan uygulamada gösterilir"}
+          {adsAvailable ? "Your level starts soon" : "Real ads appear in the published app"}
         </Text>
       </View>
     );
@@ -87,34 +96,39 @@ export function AdBreak({ level, seconds, rewarded, onDone }: Props) {
 
   return (
     <View testID="rewarded-gate-screen" style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-      <Text style={styles.kicker}>BÖLÜM {level}</Text>
-      <Text style={styles.title}>Kilidi Aç</Text>
-      <Text style={styles.body}>Bu bölüme geçmek için video reklamı sonuna kadar izlemelisin.</Text>
+      <Text style={styles.kicker}>LEVEL {level}</Text>
+      <Text style={styles.title}>{title ?? "Unlock Level"}</Text>
+      <Text style={styles.body}>{body ?? "Watch the video ad to the end to play this level."}</Text>
 
       {stage === "watching" && (
         <View style={styles.videoBox} testID="rewarded-demo-video">
-          <Text style={styles.videoLabel}>VİDEO REKLAM</Text>
+          <Text style={styles.videoLabel}>VIDEO AD</Text>
           <Text testID="rewarded-demo-countdown" style={styles.count}>{demoLeft}</Text>
-          <Text style={styles.note}>Örnek video — yayınlanan uygulamada gerçek reklam oynar</Text>
+          <Text style={styles.note}>Sample video — the published app plays a real ad</Text>
         </View>
       )}
       {stage === "loading" && <ActivityIndicator color={colors.brandPrimary} size="large" />}
 
       {stage === "closed" && (
-        <Text testID="rewarded-warning" style={styles.warn}>Video bitmeden kapatıldı. Devam etmek için tekrar izle.</Text>
+        <Text testID="rewarded-warning" style={styles.warn}>The video was closed early. Watch it again to continue.</Text>
       )}
       {stage === "failed" && adsAvailable && (
-        <Text testID="rewarded-warning" style={styles.warn}>Reklam yüklenemedi. İnternetini kontrol edip tekrar dene.</Text>
+        <Text testID="rewarded-warning" style={styles.warn}>Ad failed to load. Check your connection and try again.</Text>
       )}
 
       {(stage === "intro" || stage === "closed" || stage === "failed") && (
         <Pressable testID="watch-rewarded-ad-button" onPress={watch} style={({ pressed }) => [styles.btn, pressed && styles.pressed]}>
-          <Text style={styles.btnText}>▶  VİDEOYU İZLE</Text>
+          <Text style={styles.btnText}>▶  WATCH VIDEO</Text>
         </Pressable>
       )}
       {stage === "earned" && (
         <Pressable testID="rewarded-continue-button" onPress={onDone} style={({ pressed }) => [styles.btn, styles.btnOk, pressed && styles.pressed]}>
-          <Text style={styles.btnOkText}>BÖLÜMÜ BAŞLAT</Text>
+          <Text style={styles.btnOkText}>{doneLabel ?? "START LEVEL"}</Text>
+        </Pressable>
+      )}
+      {onCancel && stage !== "earned" && stage !== "watching" && stage !== "loading" && (
+        <Pressable testID="rewarded-cancel-button" onPress={onCancel} style={({ pressed }) => [styles.btnGhost, pressed && styles.pressed]}>
+          <Text style={styles.btnGhostText}>CANCEL</Text>
         </Pressable>
       )}
     </View>
@@ -135,5 +149,7 @@ const useStyles = makeStyles((c) => ({
   btnText: { color: c.onBrandPrimary, fontSize: 16, fontWeight: "900", letterSpacing: 1 },
   btnOk: { backgroundColor: c.success },
   btnOkText: { color: c.onSuccess, fontSize: 16, fontWeight: "900", letterSpacing: 1 },
+  btnGhost: { minHeight: 52, alignSelf: "stretch", borderRadius: 999, borderWidth: 1, borderColor: c.borderStrong, alignItems: "center", justifyContent: "center" },
+  btnGhostText: { color: c.onSurface, fontSize: 16, fontWeight: "800", letterSpacing: 1 },
   pressed: { opacity: 0.8, transform: [{ scale: 0.97 }] },
 }));

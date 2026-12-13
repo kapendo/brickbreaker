@@ -23,9 +23,9 @@ export default function LevelsScreen() {
     <View style={styles.root}>
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <Pressable testID="levels-back-button" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={styles.back} hitSlop={8}>
-          <Text style={styles.backText}>‹ Geri</Text>
+          <Text style={styles.backText}>‹ Back</Text>
         </Pressable>
-        <Text style={styles.title}>BÖLÜMLER</Text>
+        <Text style={styles.title}>LEVELS</Text>
         <Text testID="levels-progress" style={styles.sub}>{progress ? `${progress.stars.filter((x) => x > 0).length}/${TOTAL_LEVELS}` : ""}</Text>
       </View>
       <ScrollView contentContainerStyle={[styles.grid, { paddingBottom: insets.bottom + 24 }]}>

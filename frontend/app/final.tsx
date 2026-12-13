@@ -35,8 +35,8 @@ export default function FinalScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]} testID="final-screen">
-      <Animated.Text testID="final-title" style={[styles.title, titleStyle]}>TEBRİKLER!</Animated.Text>
-      <Text style={styles.sub}>50 bölümün hepsini bitirdin, şampiyon!</Text>
+      <Animated.Text testID="final-title" style={[styles.title, titleStyle]}>CONGRATULATIONS!</Animated.Text>
+      <Text style={styles.sub}>You beat all 50 levels, champion!</Text>
 
       <View style={styles.stage}>
         <KissGirl />
@@ -48,7 +48,7 @@ export default function FinalScreen() {
       </View>
 
       <Pressable testID="final-menu-button" onPress={() => router.replace("/")} style={({ pressed }) => [styles.btn, pressed && styles.pressed]}>
-        <Text style={styles.btnText}>ANA MENÜYE DÖN</Text>
+        <Text style={styles.btnText}>BACK TO MENU</Text>
       </Pressable>
     </View>
   );
@@ -56,7 +56,7 @@ export default function FinalScreen() {
 
 const useStyles = makeStyles((c) => ({
   root: { flex: 1, backgroundColor: c.surface, paddingHorizontal: 24, alignItems: "center" },
-  title: { color: c.brandTertiary, fontSize: 48, fontWeight: "900", letterSpacing: 3 },
+  title: { color: c.brandTertiary, fontSize: 36, fontWeight: "900", letterSpacing: 2 },
   sub: { color: c.onSurfaceSecondary, fontSize: 16, textAlign: "center", marginTop: 4 },
   stage: { flex: 1, width: "100%", alignItems: "center", justifyContent: "center" },
   hearts: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0 },

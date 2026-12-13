@@ -1,0 +1,32 @@
+{
+  "summary": "I tested the frontend only, using the Expo web preview at 375x667 (plus 390 and 360 widths for the home title). Everything requested passes. (1) English text: all screens show English, and grepping app/ and src/ for Turkish characters and words found nothing. (2) Revive at level 1: after GAME OVER the revive-video-button appears. CANCEL closes the gate. WATCH VIDEO starts a 15s countdown with cancel hidden, then CONTINUE appears. After continue, hud-lives shows one heart, the score is unchanged (30), the remaining bricks are intact and a 3-2-1 countdown restarts. On the second game over the revive button is gone, and PLAY AGAIN resets to 3 lives and score 0. (3) Power-ups: drop, fall and catch work. The paddle grows exactly 1.5x (103 to 155px) with chip active-power-wide and returns to normal after 10s. Chip active-power-slow appeared on catch. To force drops, Math.random was overridden in the test page only; app code was not changed. (4) Regression passes: level 2 ad break counts down from 20, level 30 from 30, level 11 rewarded gate (Unlock Level / START LEVEL, 2 balls), pause overlay (PAUSED/RESUME/MENU), the MENU fallback to home on a deep link, the /final screen, and the 5-column levels grid. One UI bug: the home title 'BREAKER' wraps to 'BREAKE / R' at widths of 375 and below. No deprecated Expo packages were found and there were no console errors.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Home title", "issue": "At fontSize 64 with letterSpacing 2, 'BREAKER' doesn't fit at 375px and 360px widths. It wraps to 3 lines ('BREAKE' / 'R'), and the 'R' overlaps the decorative brick grid. It shows correctly at 390px. Reference: /app/frontend/app/index.tsx:43,72", "testID": "home-title", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Levels", "issues": ["Ball-count dots (fontSize 6) and video tag (fontSize 8) in the level cells are very small and hard to read. Reference: levels.tsx:78-79"]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/test_reports/iteration_2.json"],
+  "action_items": [
+    "Fix the home title wrapping: lower fontSize to about 52-56, or use adjustsFontSizeToFit with numberOfLines={2} on each word, or size the font from useWindowDimensions, so 'BREAKER' stays on one line on 360-375px screens (index.tsx:43,72).",
+    "Optional: replace the Google test iOS app ID (ca-app-pub-3940256099942544~1458002511) in the app.json google-mobile-ads plugin with the real iOS app ID before an iOS release.",
+    "Optional: make the tag text in level cells larger (fontSize 6 and 8 is too small)."
+  ],
+  "critical_code_review_comments": [
+    "The revive flow is wired correctly: GameBoard keeps the brick hp, and revive() resets endedRef, lives=1, the balls and the countdown; the revived flag in game.tsx limits it to one revive per attempt.",
+    "Active power-up timers keep running through life loss and revive (falling power-ups are cleared in resetBalls). This is acceptable, just noting it.",
+    "Catching a second power-up of the same type restarts its timer (clearTimeout plus a new one). This is expected, but the timer is not extended."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "95%"},
+  "seed_data_creation": "Set localStorage brick_unlocked_level='50' only in the browser automation session.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Unlock levels with localStorage.setItem('brick_unlocked_level','50') and then reload. To force power-ups, use add_init_script to override Math.random with the sequence [0.05,0.3,0.05,0.7] (alternates wide and slow) or [0.05,0.9] (always slow). To find the ball, look for the 14x14 div in game-board; power-ups are the 26x26 divs. To lose a ball deliberately, mouse-down on the board and move the paddle to the side opposite the ball.",
+  "rca_of_issue": "Home title: making the text English produced 'BREAKER', which is too wide for the 64px font plus letter spacing inside the 24px horizontal padding on narrow phones."
+}

@@ -10,6 +10,17 @@ import { BALL_ANGLES, BALL_SPEED_MULTS, COLS, ballCount, baseSpeed, generateLeve
 
 type Ball = { x: number; y: number; vx: number; vy: number; active: boolean };
 type Rect = { x: number; y: number; w: number; h: number };
+type PowerUp = { x: number; y: number; t: number; active: boolean };
+
+// 0 = wide paddle, 1 = slow balls
+const POWER_LABELS = ["WIDE PADDLE", "SLOW BALL"];
+const POWER_SIZE = 26;
+const POWER_SLOTS = 3;
+const POWER_CHANCE = 0.16;
+const POWER_FALL = 150;
+const WIDE_MS = 10000;
+const SLOW_MS = 8000;
+const emptyPowers = (): PowerUp[] => Array.from({ length: POWER_SLOTS }, () => ({ x: 0, y: 0, t: 0, active: false }));
 
 const BALL_R = 7;
 const PADDLE_H = 14;
@@ -22,7 +33,7 @@ const TOP = 8;
 type Props = {
   level: number;
   onWin: (score: number, stars: number) => void;
-  onLose: (score: number) => void;
+  onLose: (score: number, revive: () => void) => void;
   onMenu: () => void;
 };
 
@@ -53,6 +64,38 @@ export function GameBoard({ level, onWin, onLose, onMenu }: Props) {
   const paddleW = useSharedValue(pw);
   const running = useSharedValue(false);
   const attached = useSharedValue(true);
+  const speedMul = useSharedValue(1);
+  const powers = useSharedValue<PowerUp[]>(emptyPowers());
+  const [activePowers, setActivePowers] = useState<number[]>([]);
+  const powerTimers = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
+
+  useEffect(() => {
+    const timers = powerTimers.current;
+    return () => Object.values(timers).forEach(clearTimeout);
+  }, []);
+
+  const endPower = useCallback(
+    (t: number) => {
+      if (t === 0) paddleW.value = pw;
+      else speedMul.value = 1;
+      delete powerTimers.current[t];
+      setActivePowers((a) => a.filter((x) => x !== t));
+    },
+    [pw, paddleW, speedMul],
+  );
+
+  const onPowerUp = (t: number) => {
+    if (t === 0) {
+      const wide = pw * 1.5;
+      paddleW.value = wide;
+      paddleX.value = Math.max(0, Math.min(W.value - wide, paddleX.value - pw * 0.25));
+    } else {
+      speedMul.value = 0.6;
+    }
+    clearTimeout(powerTimers.current[t]);
+    powerTimers.current[t] = setTimeout(() => endPower(t), t === 0 ? WIDE_MS : SLOW_MS);
+    setActivePowers((a) => (a.includes(t) ? a : [...a, t]));
+  };
 
   const rects = useMemo<Rect[]>(() => {
     if (!size) return [];
@@ -68,7 +111,8 @@ export function GameBoard({ level, onWin, onLose, onMenu }: Props) {
       return { x: 0, y: 0, vx: s * Math.sin(a), vy: -s * Math.cos(a), active: true };
     });
     attached.value = true;
-  }, [level, nBalls, balls, attached]);
+    powers.value = emptyPowers();
+  }, [level, nBalls, balls, attached, powers]);
 
   useEffect(() => {
     if (!size) return;
@@ -122,6 +166,15 @@ export function GameBoard({ level, onWin, onLose, onMenu }: Props) {
     }
   };
 
+  // Continue after a watched video: +1 life.
+  const revive = () => {
+    endedRef.current = false;
+    livesRef.current = 1;
+    setLives(1);
+    resetBalls();
+    setCd(3);
+  };
+
   const onAllLost = () => {
     if (endedRef.current) return;
     const l = livesRef.current - 1;
@@ -129,7 +182,7 @@ export function GameBoard({ level, onWin, onLose, onMenu }: Props) {
     setLives(l);
     if (l <= 0) {
       endedRef.current = true;
-      onLose(scoreRef.current);
+      onLose(scoreRef.current, revive);
       return;
     }
     resetBalls();
@@ -156,6 +209,8 @@ export function GameBoard({ level, onWin, onLose, onMenu }: Props) {
     }
 
     const dt = Math.min((f.timeSincePreviousFrame ?? 16) / 1000, 0.034);
+    const sm = speedMul.value;
+    let pws: PowerUp[] | null = null;
     const bs = balls.value.map((b) => ({ ...b }));
     const rs = geo.value;
     let hpArr: number[] | null = null;
@@ -165,12 +220,12 @@ export function GameBoard({ level, onWin, onLose, onMenu }: Props) {
     for (let k = 0; k < bs.length; k++) {
       const b = bs[k];
       if (!b.active) continue;
-      const dist = Math.hypot(b.vx, b.vy) * dt;
+      const dist = Math.hypot(b.vx, b.vy) * sm * dt;
       const steps = Math.max(1, Math.ceil(dist / 4));
       const sdt = dt / steps;
       for (let s = 0; s < steps; s++) {
-        b.x += b.vx * sdt;
-        b.y += b.vy * sdt;
+        b.x += b.vx * sm * sdt;
+        b.y += b.vy * sm * sdt;
         if (b.x < BALL_R) {
           b.x = BALL_R;
           b.vx = Math.abs(b.vx);
@@ -208,6 +263,11 @@ export function GameBoard({ level, onWin, onLose, onMenu }: Props) {
             if (hpArr[i] <= 0) {
               alive.value -= 1;
               if (alive.value <= 0) cleared = true;
+              if (Math.random() < POWER_CHANCE) {
+                if (!pws) pws = powers.value.map((p) => ({ ...p }));
+                const slot = pws.findIndex((p) => !p.active);
+                if (slot >= 0) pws[slot] = { x: r.x + r.w / 2, y: r.y + r.h / 2, t: Math.random() < 0.5 ? 0 : 1, active: true };
+              }
               scheduleOnRN(onBrickBroken, alive.value);
             }
             break;
@@ -228,6 +288,22 @@ export function GameBoard({ level, onWin, onLose, onMenu }: Props) {
       }
     }
     if (hpArr) hp.value = hpArr;
+    const ps = pws ?? powers.value.map((p) => ({ ...p }));
+    let anyPower = !!pws;
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i];
+      if (!p.active) continue;
+      anyPower = true;
+      p.y += POWER_FALL * dt;
+      const half = POWER_SIZE / 2;
+      if (p.y + half >= py && p.y - half <= py + PADDLE_H && p.x + half >= px && p.x - half <= px + pwv) {
+        p.active = false;
+        scheduleOnRN(onPowerUp, p.t);
+      } else if (p.y - half > h) {
+        p.active = false;
+      }
+    }
+    if (anyPower) powers.value = ps;
     balls.value = bs;
     if (cleared) {
       running.value = false;
@@ -262,19 +338,19 @@ export function GameBoard({ level, onWin, onLose, onMenu }: Props) {
     <View style={styles.root}>
       <View style={styles.hud} testID="game-hud">
         <View>
-          <Text style={styles.hudLabel}>BÖLÜM</Text>
+          <Text style={styles.hudLabel}>LEVEL</Text>
           <Text testID="hud-level" style={styles.hudValue}>{level}</Text>
         </View>
         <View>
-          <Text style={styles.hudLabel}>SKOR</Text>
+          <Text style={styles.hudLabel}>SCORE</Text>
           <Text testID="hud-score" style={[styles.hudValue, { color: colors.brandSecondary }]}>{score}</Text>
         </View>
         <View>
-          <Text style={styles.hudLabel}>CAN</Text>
+          <Text style={styles.hudLabel}>LIVES</Text>
           <Text testID="hud-lives" style={[styles.hudValue, { color: colors.brandPrimary }]}>{"♥".repeat(Math.max(0, lives))}</Text>
         </View>
         <View>
-          <Text style={styles.hudLabel}>TOP</Text>
+          <Text style={styles.hudLabel}>BALLS</Text>
           <Text testID="hud-balls" style={styles.hudValue}>{nBalls}</Text>
         </View>
         <Pressable testID="pause-button" onPress={pause} hitSlop={8} style={styles.pauseBtn}>
@@ -290,10 +366,23 @@ export function GameBoard({ level, onWin, onLose, onMenu }: Props) {
           {Array.from({ length: nBalls }, (_, i) => (
             <BallView key={i} index={i} balls={balls} />
           ))}
+          {Array.from({ length: POWER_SLOTS }, (_, i) => (
+            <PowerUpView key={`p${i}`} index={i} powers={powers} wideColor={colors.success} slowColor={colors.info} textColor={colors.onSuccess} />
+          ))}
           <Animated.View style={[styles.paddle, paddleStyle]} testID="paddle" />
           <View pointerEvents="none" style={styles.dragHint}>
-            <Text style={styles.dragHintText}>‹ parmağını kaydır ›</Text>
+            <Text style={styles.dragHintText}>‹ drag to move ›</Text>
           </View>
+
+          {activePowers.length > 0 && (
+            <View pointerEvents="none" style={styles.powerBar} testID="active-powers">
+              {activePowers.map((t) => (
+                <Text key={t} testID={`active-power-${t === 0 ? "wide" : "slow"}`} style={[styles.powerChip, { backgroundColor: t === 0 ? colors.success : colors.info }]}>
+                  {POWER_LABELS[t]}
+                </Text>
+              ))}
+            </View>
+          )}
 
           {size && cd > 0 && !paused && (
             <View pointerEvents="none" style={styles.overlay}>
@@ -305,12 +394,12 @@ export function GameBoard({ level, onWin, onLose, onMenu }: Props) {
 
       {paused && (
         <View style={styles.pauseOverlay} testID="pause-overlay">
-          <Text style={styles.pauseTitle}>DURAKLATILDI</Text>
+          <Text style={styles.pauseTitle}>PAUSED</Text>
           <Pressable testID="resume-button" onPress={resume} style={({ pressed }) => [styles.btn, pressed && styles.pressed]}>
-            <Text style={styles.btnText}>DEVAM ET</Text>
+            <Text style={styles.btnText}>RESUME</Text>
           </Pressable>
           <Pressable testID="pause-menu-button" onPress={onMenu} style={({ pressed }) => [styles.btnGhost, pressed && styles.pressed]}>
-            <Text style={styles.btnGhostText}>MENÜ</Text>
+            <Text style={styles.btnGhostText}>MENU</Text>
           </Pressable>
         </View>
       )}
@@ -346,6 +435,29 @@ function BallView({ index, balls }: { index: number; balls: SharedValue<Ball[]> 
   return <Animated.View style={[ballBase, style]} />;
 }
 
+function PowerUpView({ index, powers, wideColor, slowColor, textColor }: { index: number; powers: SharedValue<PowerUp[]>; wideColor: string; slowColor: string; textColor: string }) {
+  const boxStyle = useAnimatedStyle(() => {
+    const p = powers.value[index];
+    if (!p || !p.active) return { opacity: 0, transform: [{ translateX: -60 }, { translateY: -60 }] };
+    return {
+      opacity: 1,
+      backgroundColor: p.t === 0 ? wideColor : slowColor,
+      transform: [{ translateX: p.x - POWER_SIZE / 2 }, { translateY: p.y - POWER_SIZE / 2 }],
+    };
+  });
+  const wideStyle = useAnimatedStyle(() => ({ opacity: powers.value[index]?.t === 0 ? 1 : 0 }));
+  const slowStyle = useAnimatedStyle(() => ({ opacity: powers.value[index]?.t === 1 ? 1 : 0 }));
+  return (
+    <Animated.View style={[powerBase, boxStyle]}>
+      <Animated.Text style={[powerGlyph, { color: textColor }, wideStyle]}>↔</Animated.Text>
+      <Animated.Text style={[powerGlyph, { color: textColor }, slowStyle]}>S</Animated.Text>
+    </Animated.View>
+  );
+}
+
+const powerBase = { position: "absolute" as const, left: 0, top: 0, width: POWER_SIZE, height: POWER_SIZE, borderRadius: POWER_SIZE / 2, alignItems: "center" as const, justifyContent: "center" as const };
+const powerGlyph = { position: "absolute" as const, fontSize: 15, fontWeight: "900" as const };
+
 const ballBase = { position: "absolute" as const, left: 0, top: 0, width: BALL_R * 2, height: BALL_R * 2, borderRadius: BALL_R, backgroundColor: "#FFFFFF" };
 
 const useStyles = makeStyles((c) => ({
@@ -359,6 +471,8 @@ const useStyles = makeStyles((c) => ({
   paddle: { position: "absolute", left: 0, top: 0, height: PADDLE_H, borderRadius: 999, backgroundColor: c.brandSecondary },
   dragHint: { position: "absolute", left: 0, right: 0, bottom: 8, alignItems: "center" },
   dragHintText: { color: c.muted, fontSize: 12 },
+  powerBar: { position: "absolute", left: 8, top: 8 + 14 * (BRICK_H + GAP), flexDirection: "row", gap: 6 },
+  powerChip: { color: c.onSuccess, fontSize: 11, fontWeight: "900", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, overflow: "hidden" },
   overlay: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
   cdText: { color: c.brandTertiary, fontSize: 120, fontWeight: "900" },
   pauseOverlay: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: c.scrim, alignItems: "center", justifyContent: "center", gap: 12, paddingHorizontal: 32 },

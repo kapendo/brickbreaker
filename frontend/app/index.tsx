@@ -39,23 +39,23 @@ export default function Home() {
       </View>
 
       <View style={[styles.top, { paddingTop: insets.top + 48 }]}>
-        <Text style={styles.kicker}>50 BÖLÜM • 3 TOP</Text>
-        <Text testID="home-title" style={styles.title}>TUĞLA{"\n"}KIRICI</Text>
+        <Text style={styles.kicker}>50 LEVELS • 3 BALLS</Text>
+        <Text testID="home-title" style={styles.title}>BRICK{"\n"}BREAKER</Text>
       </View>
 
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 24 }]}>
-        <Text testID="home-progress" style={styles.progress}>Bölüm {unlocked} / {TOTAL_LEVELS}</Text>
+        <Text testID="home-progress" style={styles.progress}>Level {unlocked} / {TOTAL_LEVELS}</Text>
         <Animated.View style={pulseStyle}>
           <Pressable
             testID="play-button"
             onPress={() => router.push({ pathname: "/game", params: { level: String(unlocked) } })}
             style={({ pressed }) => [styles.play, pressed && styles.pressed]}
           >
-            <Text style={styles.playText}>{unlocked > 1 ? "DEVAM ET" : "OYNA"}</Text>
+            <Text style={styles.playText}>{unlocked > 1 ? "CONTINUE" : "PLAY"}</Text>
           </Pressable>
         </Animated.View>
         <Pressable testID="levels-button" onPress={() => router.push("/levels")} style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}>
-          <Text style={styles.secondaryText}>BÖLÜMLER</Text>
+          <Text style={styles.secondaryText}>LEVELS</Text>
         </Pressable>
       </View>
     </View>
@@ -69,7 +69,7 @@ const useStyles = makeStyles((c) => ({
   decoBrick: { width: "14.9%", height: 18, borderRadius: 4 },
   top: { paddingHorizontal: 24 },
   kicker: { color: c.brandSecondary, fontSize: 14, fontWeight: "800", letterSpacing: 3 },
-  title: { color: c.onSurface, fontSize: 72, lineHeight: 72, fontWeight: "900", letterSpacing: 2, marginTop: 8 },
+  title: { color: c.onSurface, fontSize: 54, lineHeight: 58, fontWeight: "900", letterSpacing: 2, marginTop: 8 },
   bottom: { paddingHorizontal: 24, gap: 12 },
   progress: { color: c.muted, fontSize: 14, fontWeight: "700", letterSpacing: 1 },
   play: { minHeight: 60, borderRadius: 999, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
