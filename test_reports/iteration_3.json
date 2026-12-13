@@ -1,0 +1,29 @@
+{
+  "summary": "Frontend-only test at 375x667 on the public URL. All requested features passed: (1) direct link /game?level=45 and /game?level=2 with only level 1 unlocked show level-locked-message 'LOCKED'; GO TO LEVELS goes to /levels; level 1 opens normally; after unlocking (brick_unlocked_level=50), level 45 opens its rewarded gate. (2) level-video-badge-N appears on exactly 11,26,40-50 (pink '▶ AD' pill, larger dots, no overlap). (3) Stackable revive: GAME OVER -> revive-video-button -> 'Get Extra Lives' -> watch 15s -> 'CONTINUE WITH 1 LIFE' plus watch-another-video-button -> 2nd video -> 'CONTINUE WITH 2 LIVES' -> hud-lives shows ♥♥ and score is kept -> next GAME OVER shows the revive button again; CANCEL goes back to the result modal. (4) Regression: level 2 ad break starts at 20 and goes to the board; level 11 gate says 'Unlock Level', shows START LEVEL, has no watch-another button, then the 2-ball board loads. Ball speed-up was checked by code review only: baseSpeed 250+7*level and the time multiplier min(1.6, 1+0.005*t) are correct. No console errors.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Get Extra Lives gate (AdBreak.tsx:131-133)", "issues": ["'▶  WATCH ANOTHER VIDEO (+1)' wraps to 2 lines at 375px width and '(+1)' sits alone on the left of line 2. Shorten the label (e.g. '▶ ANOTHER VIDEO +1'), use a smaller font or numberOfLines={1} with adjustsFontSizeToFit, and add textAlign center."]},
+      {"screen": "Result modal (game.tsx:126)", "issues": ["Label 'WATCH VIDEO, +1 LIFE' is slightly misleading now that lives can stack; consider 'WATCH VIDEOS FOR LIVES'. Optional."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/tests/revive_flow.py"],
+  "action_items": [
+    "Fix the 2-line wrap of watch-another-video-button text at 375px (AdBreak.tsx:132).",
+    "Optional: elapsed speed-up time (GameBoard.tsx:69/214) never resets on life loss or revive, so after ~120s of play every new ball starts at 1.6x. On level 50 the 3rd ball moves at about 600*1.45*1.6 ≈ 1390 px/s on a ~550px board. Check that this is playable, or reset elapsed on revive."
+  ],
+  "critical_code_review_comments": [
+    "game.tsx checks access only once on mount using the level from the link. That is fine because later levels are reached through wins (saveWin runs before NEXT LEVEL).",
+    "AdBreak demo loop: watch() resets demoLeft and stage together, so a repeated video correctly re-counts from 15; onEarn fires once per video.",
+    "No deprecated Expo packages found (no expo-av, expo-barcode-scanner or expo-background-fetch)."
+  ],
+  "updated_files": ["/app/tests/revive_flow.py (new playwright snippet, test only)"],
+  "success_rate": {"backend": "N/A", "frontend": "100%"},
+  "seed_data_creation": "None (only browser localStorage keys brick_unlocked_level/brick_stars in the test browser)",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "To lock levels, run localStorage.clear(). To unlock all, use localStorage.setItem('brick_unlocked_level','50'). To lose deliberately: mouse-down on game-board near the bottom and move the paddle to the side opposite the 14x14 ball div, polling every 100ms (see /app/tests/revive_flow.py). Each revive video is a 15s demo."
+}

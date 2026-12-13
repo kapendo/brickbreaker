@@ -14,12 +14,15 @@ type Props = {
   body?: string;
   doneLabel?: string;
   onCancel?: () => void;
+  /** Lets the player watch more videos after earning (each calls onEarn). */
+  repeatable?: boolean;
+  onEarn?: () => void;
 };
 
 // Simulated video length used where real ads cannot run (Expo Go / web preview).
 const DEMO_VIDEO_SECONDS = 15;
 
-export function AdBreak({ level, seconds, rewarded, onDone, title, body, doneLabel, onCancel }: Props) {
+export function AdBreak({ level, seconds, rewarded, onDone, title, body, doneLabel, onCancel, repeatable, onEarn }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -64,10 +67,12 @@ export function AdBreak({ level, seconds, rewarded, onDone, title, body, doneLab
     if (stage !== "watching" || adsAvailable) return;
     if (demoLeft <= 0) {
       setStage("earned");
+      onEarn?.();
       return;
     }
     const t = setTimeout(() => setDemoLeft((d) => d - 1), 1000);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, demoLeft]);
 
   const watch = async () => {
@@ -79,6 +84,7 @@ export function AdBreak({ level, seconds, rewarded, onDone, title, body, doneLab
     setStage("loading");
     const res = await showRewarded();
     setStage(res);
+    if (res === "earned") onEarn?.();
   };
 
   if (!rewarded) {
@@ -119,6 +125,11 @@ export function AdBreak({ level, seconds, rewarded, onDone, title, body, doneLab
       {(stage === "intro" || stage === "closed" || stage === "failed") && (
         <Pressable testID="watch-rewarded-ad-button" onPress={watch} style={({ pressed }) => [styles.btn, pressed && styles.pressed]}>
           <Text style={styles.btnText}>▶  WATCH VIDEO</Text>
+        </Pressable>
+      )}
+      {stage === "earned" && repeatable && (
+        <Pressable testID="watch-another-video-button" onPress={watch} style={({ pressed }) => [styles.btn, pressed && styles.pressed]}>
+          <Text style={styles.btnText}>▶  +1 MORE LIFE</Text>
         </Pressable>
       )}
       {stage === "earned" && (

@@ -1,16 +1,16 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Banner } from "@/src/ads/Banner";
 import { AdBreak } from "@/src/components/AdBreak";
 import { GameBoard } from "@/src/game/GameBoard";
 import { TOTAL_LEVELS, adSeconds, needsRewardedAd } from "@/src/game/levels";
-import { saveWin } from "@/src/game/progress";
-import { makeStyles } from "@/src/theme";
+import { loadProgress, saveWin } from "@/src/game/progress";
+import { makeStyles, useTheme } from "@/src/theme";
 
-type Result = { win: boolean; score: number; stars: number; revive?: () => void } | null;
+type Result = { win: boolean; score: number; stars: number; revive?: (lives: number) => void } | null;
 
 export default function GameScreen() {
   const params = useLocalSearchParams<{ level: string }>();
@@ -24,14 +24,22 @@ export default function GameScreen() {
     needsRewardedAd(level) || adSeconds(level) > 0 ? "ad" : "play",
   );
   const [result, setResult] = useState<Result>(null);
-  const [revived, setRevived] = useState(false);
   const [reviving, setReviving] = useState(false);
+  const [earnedLives, setEarnedLives] = useState(0);
+  const [access, setAccess] = useState<"checking" | "ok" | "locked">("checking");
+  const { colors } = useTheme();
+
+  // Block locked levels opened via a direct link.
+  useEffect(() => {
+    loadProgress().then((p) => setAccess(level <= p.unlocked ? "ok" : "locked"));
+    // only the level from the link is checked; next levels unlock by winning
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const startLevel = (n: number) => {
     setResult(null);
     setLevel(n);
     setAttempt((a) => a + 1);
-    setRevived(false);
     setPhase(needsRewardedAd(n) || adSeconds(n) > 0 ? "ad" : "play");
   };
 
@@ -42,11 +50,15 @@ export default function GameScreen() {
     },
     [level],
   );
-  const onLose = useCallback((score: number, revive: () => void) => setResult({ win: false, score, stars: 0, revive }), []);
+  const onLose = useCallback((score: number, revive: (lives: number) => void) => setResult({ win: false, score, stars: 0, revive }), []);
+
+  const openRevive = () => {
+    setEarnedLives(0);
+    setReviving(true);
+  };
 
   const onReviveDone = () => {
-    result?.revive?.();
-    setRevived(true);
+    result?.revive?.(earnedLives);
     setReviving(false);
     setResult(null);
   };
@@ -61,9 +73,26 @@ export default function GameScreen() {
 
   const replay = () => {
     setResult(null);
-    setRevived(false);
     setAttempt((a) => a + 1);
   };
+
+  if (access !== "ok") {
+    return (
+      <View style={[styles.root, styles.center, { paddingTop: insets.top, paddingBottom: insets.bottom }]} testID="game-access-screen">
+        {access === "checking" ? (
+          <ActivityIndicator color={colors.brandPrimary} size="large" />
+        ) : (
+          <View style={styles.card} testID="level-locked-message">
+            <Text style={[styles.title, styles.titleLose]}>LOCKED</Text>
+            <Text style={styles.score}>Level {level} is locked. Beat the previous levels first.</Text>
+            <Pressable testID="locked-levels-button" onPress={() => router.replace("/levels")} style={({ pressed }) => [styles.btn, pressed && styles.pressed]}>
+              <Text style={styles.btnText}>GO TO LEVELS</Text>
+            </Pressable>
+          </View>
+        )}
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
@@ -92,9 +121,9 @@ export default function GameScreen() {
                 <Text style={styles.btnText}>{level >= TOTAL_LEVELS ? "SEE FINALE" : "NEXT LEVEL"}</Text>
               </Pressable>
             )}
-            {!result.win && !revived && result.revive && (
-              <Pressable testID="revive-video-button" onPress={() => setReviving(true)} style={({ pressed }) => [styles.btnOk, pressed && styles.pressed]}>
-                <Text style={styles.btnOkText}>▶  WATCH VIDEO, +1 LIFE</Text>
+            {!result.win && result.revive && (
+              <Pressable testID="revive-video-button" onPress={openRevive} style={({ pressed }) => [styles.btnOk, pressed && styles.pressed]}>
+                <Text style={styles.btnOkText}>▶  WATCH VIDEOS FOR LIVES</Text>
               </Pressable>
             )}
             <Pressable testID="replay-button" onPress={replay} style={({ pressed }) => [result.win ? styles.btnGhost : styles.btn, pressed && styles.pressed]}>
@@ -113,9 +142,15 @@ export default function GameScreen() {
             level={level}
             seconds={0}
             rewarded
-            title="Get +1 Life"
-            body="Watch the video to the end to continue with 1 life."
-            doneLabel="CONTINUE"
+            title="Get Extra Lives"
+            body={
+              earnedLives === 0
+                ? "Each video watched to the end gives you +1 life. Watch as many as you like!"
+                : `You earned ${earnedLives} ${earnedLives === 1 ? "life" : "lives"}. Watch another video for +1 more!`
+            }
+            doneLabel={`CONTINUE WITH ${earnedLives} ${earnedLives === 1 ? "LIFE" : "LIVES"}`}
+            repeatable
+            onEarn={() => setEarnedLives((n) => n + 1)}
             onDone={onReviveDone}
             onCancel={() => setReviving(false)}
           />
@@ -127,13 +162,14 @@ export default function GameScreen() {
 
 const useStyles = makeStyles((c) => ({
   root: { flex: 1, backgroundColor: c.surface },
+  center: { alignItems: "center", justifyContent: "center", paddingHorizontal: 24 },
   scrim: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: c.scrim, alignItems: "center", justifyContent: "center", paddingHorizontal: 24 },
   card: { width: "100%", maxWidth: 380, backgroundColor: c.surfaceSecondary, borderRadius: 20, borderWidth: 1, borderColor: c.border, padding: 24, gap: 12, alignItems: "center" },
   title: { color: c.success, fontSize: 32, fontWeight: "900", letterSpacing: 1 },
   titleLose: { color: c.error },
   stars: { color: c.brandTertiary, fontSize: 40, letterSpacing: 6 },
   starsOff: { color: c.surfaceTertiary },
-  score: { color: c.onSurfaceSecondary, fontSize: 18, fontWeight: "700", marginBottom: 8 },
+  score: { color: c.onSurfaceSecondary, fontSize: 18, fontWeight: "700", marginBottom: 8, textAlign: "center" },
   btn: { minHeight: 52, alignSelf: "stretch", borderRadius: 999, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
   btnText: { color: c.onBrandPrimary, fontSize: 16, fontWeight: "900", letterSpacing: 1 },
   btnOk: { minHeight: 52, alignSelf: "stretch", borderRadius: 999, backgroundColor: c.success, alignItems: "center", justifyContent: "center" },

@@ -26,6 +26,13 @@ Expo Router, frontend only.
 - Iteration 1 (Dec 2026): MVP 50 levels, ads, progress, finale
 - Iteration 2 (Dec 2026): video for +1 life (once per attempt), power-ups, real AdMob IDs and sticky banner, English UI
 
+- Iteration 3 (Dec 2026):
+  - Locked levels can no longer be opened by link
+  - Bigger "▶ AD" badges
+  - Ball speed grows with level and with time; the time speed-up resets when a life is lost
+  - Unlimited, stackable video lives
+  - iOS AdMob app ID ~9589097165, with iOS unit IDs in .env (EXPO_PUBLIC_ADMOB_IOS_*): banner 7219577989, interstitial 4256558630, rewarded 1710607148
+
 ## Backlog
 - P1: Real iOS AdMob app ID if releasing on iOS
 - P1: Block locked levels when opened by direct link

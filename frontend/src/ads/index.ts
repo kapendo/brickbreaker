@@ -1,4 +1,5 @@
 import Constants, { ExecutionEnvironment } from "expo-constants";
+import { Platform } from "react-native";
 
 // The AdMob native module only exists in real builds, never in Expo Go.
 let mod: any = null;
@@ -12,10 +13,12 @@ if (Constants.executionEnvironment !== ExecutionEnvironment.StoreClient) {
 
 export const adsAvailable = !!mod;
 export const adsModule = mod;
-export const bannerId = process.env.EXPO_PUBLIC_ADMOB_BANNER_ID || mod?.TestIds?.ADAPTIVE_BANNER;
+// Ad unit IDs are per platform; iOS uses test ads until its own unit IDs are set.
+const isIOS = Platform.OS === "ios";
+export const bannerId = (isIOS ? process.env.EXPO_PUBLIC_ADMOB_IOS_BANNER_ID : process.env.EXPO_PUBLIC_ADMOB_BANNER_ID) || mod?.TestIds?.ADAPTIVE_BANNER;
 
-const interstitialId = process.env.EXPO_PUBLIC_ADMOB_INTERSTITIAL_ID || mod?.TestIds?.INTERSTITIAL;
-const rewardedId = process.env.EXPO_PUBLIC_ADMOB_REWARDED_ID || mod?.TestIds?.REWARDED;
+const interstitialId = (isIOS ? process.env.EXPO_PUBLIC_ADMOB_IOS_INTERSTITIAL_ID : process.env.EXPO_PUBLIC_ADMOB_INTERSTITIAL_ID) || mod?.TestIds?.INTERSTITIAL;
+const rewardedId = (isIOS ? process.env.EXPO_PUBLIC_ADMOB_IOS_REWARDED_ID : process.env.EXPO_PUBLIC_ADMOB_REWARDED_ID) || mod?.TestIds?.REWARDED;
 
 let initialized = false;
 export function initAds() {

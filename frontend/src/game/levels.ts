@@ -28,7 +28,7 @@ export const BALL_SPEED_MULTS = [1, 1.22, 1.45];
 export const BALL_ANGLES = [-18, 22, -40];
 
 export function baseSpeed(level: number) {
-  return 260 + level * 4;
+  return 250 + level * 7;
 }
 
 export function paddleWidth(level: number) {

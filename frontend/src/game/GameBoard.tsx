@@ -33,7 +33,7 @@ const TOP = 8;
 type Props = {
   level: number;
   onWin: (score: number, stars: number) => void;
-  onLose: (score: number, revive: () => void) => void;
+  onLose: (score: number, revive: (lives: number) => void) => void;
   onMenu: () => void;
 };
 
@@ -65,6 +65,8 @@ export function GameBoard({ level, onWin, onLose, onMenu }: Props) {
   const running = useSharedValue(false);
   const attached = useSharedValue(true);
   const speedMul = useSharedValue(1);
+  // Balls speed up the longer a level lasts (+0.5%/s, capped at 1.6x).
+  const elapsed = useSharedValue(0);
   const powers = useSharedValue<PowerUp[]>(emptyPowers());
   const [activePowers, setActivePowers] = useState<number[]>([]);
   const powerTimers = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
@@ -111,8 +113,9 @@ export function GameBoard({ level, onWin, onLose, onMenu }: Props) {
       return { x: 0, y: 0, vx: s * Math.sin(a), vy: -s * Math.cos(a), active: true };
     });
     attached.value = true;
+    elapsed.value = 0;
     powers.value = emptyPowers();
-  }, [level, nBalls, balls, attached, powers]);
+  }, [level, nBalls, balls, attached, powers, elapsed]);
 
   useEffect(() => {
     if (!size) return;
@@ -167,10 +170,10 @@ export function GameBoard({ level, onWin, onLose, onMenu }: Props) {
   };
 
   // Continue after a watched video: +1 life.
-  const revive = () => {
+  const revive = (n: number) => {
     endedRef.current = false;
-    livesRef.current = 1;
-    setLives(1);
+    livesRef.current = n;
+    setLives(n);
     resetBalls();
     setCd(3);
   };
@@ -209,7 +212,8 @@ export function GameBoard({ level, onWin, onLose, onMenu }: Props) {
     }
 
     const dt = Math.min((f.timeSincePreviousFrame ?? 16) / 1000, 0.034);
-    const sm = speedMul.value;
+    elapsed.value += dt;
+    const sm = speedMul.value * Math.min(1.6, 1 + elapsed.value * 0.005);
     let pws: PowerUp[] | null = null;
     const bs = balls.value.map((b) => ({ ...b }));
     const rs = geo.value;
@@ -347,7 +351,7 @@ export function GameBoard({ level, onWin, onLose, onMenu }: Props) {
         </View>
         <View>
           <Text style={styles.hudLabel}>LIVES</Text>
-          <Text testID="hud-lives" style={[styles.hudValue, { color: colors.brandPrimary }]}>{"♥".repeat(Math.max(0, lives))}</Text>
+          <Text testID="hud-lives" style={[styles.hudValue, { color: colors.brandPrimary }]}>{lives > 5 ? `♥×${lives}` : "♥".repeat(Math.max(0, lives))}</Text>
         </View>
         <View>
           <Text style={styles.hudLabel}>BALLS</Text>

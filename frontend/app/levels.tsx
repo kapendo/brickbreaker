@@ -48,10 +48,12 @@ export default function LevelsScreen() {
                   <Text style={styles.starsOff}>{"★".repeat(3 - stars)}</Text>
                 </Text>
               )}
-              <View style={styles.tags}>
-                <Text style={styles.tag}>{"●".repeat(ballCount(n))}</Text>
-                {needsRewardedAd(n) && <Text style={styles.videoTag}>▶</Text>}
-              </View>
+              <Text style={styles.tag}>{"●".repeat(ballCount(n))}</Text>
+              {needsRewardedAd(n) && (
+                <View style={styles.videoBadge} testID={`level-video-badge-${n}`}>
+                  <Text style={styles.videoBadgeText}>▶ AD</Text>
+                </View>
+              )}
             </Pressable>
           );
         })}
@@ -74,8 +76,8 @@ const useStyles = makeStyles((c) => ({
   numLocked: { color: c.muted, fontSize: 14 },
   stars: { color: c.brandTertiary, fontSize: 9, letterSpacing: 1 },
   starsOff: { color: c.surfaceTertiary },
-  tags: { position: "absolute", top: 3, right: 5, flexDirection: "row", gap: 2 },
-  tag: { color: c.brandSecondary, fontSize: 6 },
-  videoTag: { color: c.brandPrimary, fontSize: 8 },
+  tag: { position: "absolute", top: 4, right: 6, color: c.brandSecondary, fontSize: 10, letterSpacing: 1 },
+  videoBadge: { position: "absolute", top: -6, left: -4, backgroundColor: c.brandPrimary, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 2 },
+  videoBadgeText: { color: c.onBrandPrimary, fontSize: 10, fontWeight: "900" },
   pressed: { opacity: 0.8, transform: [{ scale: 0.95 }] },
 }));
