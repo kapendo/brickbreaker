@@ -40,49 +40,51 @@ const light = {
   // Surfaces: backgrounds, from the screen down to small fills.
   // Each `on` key is the text and icon color for that background.
   // ---------------------------------------------------------------------------
-  surface: "#FFFFFF", // primary canvas, most of every screen
-  onSurface: "#111827", // text and icons on the canvas
-  surfaceSecondary: "#F9FAFB", // cards, sheets, list rows
-  onSurfaceSecondary: "#374151", // text and icons on cards, sheets, rows
-  surfaceTertiary: "#F3F4F6", // input backgrounds, chips, deepest nesting
-  onSurfaceTertiary: "#4B5563", // text on inputs and chips; also muted text
-  surfaceInverse: "#1F2937", // tooltips, snackbars, anything popping against the theme
-  onSurfaceInverse: "#FFFFFF", // text and icons on the inverse surface
-  muted: "#6B7280", // subdued text on surface: captions, timestamps, placeholders
+  surface: "#121212", // primary canvas, most of every screen
+  onSurface: "#FFFFFF", // text and icons on the canvas
+  surfaceSecondary: "#1E1E1E", // cards, sheets, list rows
+  onSurfaceSecondary: "#E0E0E0", // text and icons on cards, sheets, rows
+  surfaceTertiary: "#2C2C2C", // input backgrounds, chips, deepest nesting
+  onSurfaceTertiary: "#CCCCCC", // text on inputs and chips; also muted text
+  surfaceInverse: "#FFFFFF", // tooltips, snackbars, anything popping against the theme
+  onSurfaceInverse: "#121212", // text and icons on the inverse surface
+  muted: "#888888", // subdued text on surface: captions, timestamps, placeholders
 
   // ---------------------------------------------------------------------------
   // Brand: the identity color and the fills built from it.
   // Neutral by default; replace with the design guidelines values.
   // ---------------------------------------------------------------------------
-  brand: "#111827", // base hue, anchor only; Primary, Secondary, Tertiary are weights of it
+  brand: "#FF3366", // base hue, anchor only; Primary, Secondary, Tertiary are weights of it
   onBrand: "#FFFFFF", // text and icons placed directly on brand
-  brandPrimary: "#111827", // primary CTA, active tab indicator, selected states
+  brandPrimary: "#FF3366", // primary CTA, active tab indicator, selected states
   onBrandPrimary: "#FFFFFF", // text and icons on brandPrimary
-  brandSecondary: "#E5E7EB", // secondary CTA, less prominent accents
-  onBrandSecondary: "#111827", // text and icons on brandSecondary
-  brandTertiary: "#F3F4F6", // chips, tags, badges, subtle brand moments
-  onBrandTertiary: "#111827", // text and icons on brandTertiary
+  brandSecondary: "#00E5FF", // secondary CTA, less prominent accents
+  onBrandSecondary: "#121212", // text and icons on brandSecondary
+  brandTertiary: "#FFD700", // chips, tags, badges, subtle brand moments
+  onBrandTertiary: "#121212", // text and icons on brandTertiary
 
   // ---------------------------------------------------------------------------
   // Status: semantic only, never decorative. Fill for badges, banners and
   // toasts; the `on` key is text on that fill. The plain key is also safe as
   // text on `surface`.
   // ---------------------------------------------------------------------------
-  success: "#15803D",
-  onSuccess: "#FFFFFF",
-  warning: "#B45309",
-  onWarning: "#FFFFFF",
-  error: "#B91C1C",
+  success: "#00E676",
+  onSuccess: "#121212",
+  warning: "#FFEA00",
+  onWarning: "#121212",
+  error: "#FF1744",
   onError: "#FFFFFF",
-  info: "#1D4ED8",
-  onInfo: "#FFFFFF",
+  info: "#29B6F6",
+  onInfo: "#121212",
 
   // ---------------------------------------------------------------------------
   // Lines
   // ---------------------------------------------------------------------------
-  border: "#E5E7EB", // hairline outline, 0.5pt or 1pt max: inputs, cards
-  borderStrong: "#D1D5DB", // focus rings, selected outlines, 1.5pt max
-  divider: "#E5E7EB", // subtle list separators
+  border: "#333333", // hairline outline, 0.5pt or 1pt max: inputs, cards
+  borderStrong: "#555555", // focus rings, selected outlines, 1.5pt max
+  divider: "#2A2A2A", // subtle list separators
+  scrim: "rgba(0,0,0,0.75)",
+  brickColors: ["#FF3366", "#00E5FF", "#FFD700", "#00E676", "#FF9100", "#D500F9"],
 };
 
 export type ThemeColors = typeof light;

@@ -1,0 +1,40 @@
+{
+  "summary": "Frontend-only test of the Turkish brick breaker (Expo web preview, 375x667). Everything requested works: Home (play/levels/progress), Levels grid with locked cells, Level 1 starting straight into the 3-2-1 countdown, paddle drag, pause/resume/menu, the game-over modal with replay and menu, interstitial countdowns (20s for L2/L25, 30s for L30, then the game starts), the rewarded gate on L11/26/40/50 (15s demo, then BÖLÜMÜ BAŞLAT, L11 has 2 balls, L26 has 3), and the /final screen. No page errors. Issues found: menu buttons do nothing when there is no navigation history, the levels counter can never show 50/50, the levels grid has only 4 columns and leaves a gap on the right, and you can skip locked levels with a direct link. No deprecated packages (expo-av, expo-barcode-scanner or expo-background-fetch) and no SafeAreaView issues found. A full level win was not automated.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "GameBoard pause menu / result modal MENÜ / levels Geri", "issue": "These buttons call router.back(). With no history (direct link, web refresh, app restored from a link), the button does nothing and the user is stuck on the pause overlay. Reproduced on /game?level=1 opened directly: pause-menu-button click left the URL unchanged and the overlay still showing. Fix: router.canGoBack() ? router.back() : router.replace('/'). Reference: app/game.tsx:59,83 and app/levels.tsx:25", "testID": "pause-menu-button, menu-button, levels-back-button", "priority": "MEDIUM"},
+      {"component": "Levels progress counter", "issue": "levels-progress shows unlocked-1. unlocked is capped at 50 in saveWin, so after beating level 50 the counter stays at 49/50 and can never reach 50/50. Fix: count the stars entries > 0 instead. Reference: app/levels.tsx:29, src/game/progress.ts:19", "testID": "levels-progress", "priority": "LOW"},
+      {"component": "Levels grid layout", "issue": "Cells use width '17.6%' with gap 12 and padding 16. On a 375px screen 5 cells plus the gaps add up to about 350px but only 343px is available, so the grid wraps to 4 columns and leaves about 70px empty on the right. Fix: compute the cell width from the window width, or use a smaller gap/width so 5 columns fit. Reference: app/levels.tsx:70-71", "testID": "level-cell-*", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Level lock via direct link", "issue": "/game?level=45 opens (shows the rewarded gate) even with brick_unlocked_level=1. game.tsx never checks the unlocked progress, so locked levels can be reached via a direct link. Reference: app/game.tsx:20", "affected_testIDs": ["rewarded-gate-screen", "game-board"]}
+    ],
+    "design_issues": [
+      {"screen": "Levels", "issues": ["Empty-star color (surfaceTertiary) on surfaceSecondary cells has very low contrast and the stars are nearly invisible", "Ball-count dots (fontSize 6) and the video tag (fontSize 8) are very small"]},
+      {"screen": "Game HUD", "issues": ["When lives reach 0 the CAN value becomes an empty string, so the column collapses under the result modal (minor)"]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": [".screenshots/home.png", ".screenshots/levels.png", ".screenshots/ad_l2.png", ".screenshots/gate_11.png", ".screenshots/game_26.png", ".screenshots/final.png", ".screenshots/lose.png"],
+  "action_items": [
+    "Replace router.back() in the pause-menu-button, menu-button and levels-back-button handlers with canGoBack() ? back() : replace('/')",
+    "Fix the levels grid so 5 columns fit on a 375px width (compute the cell width from useWindowDimensions)",
+    "Show progress as the number of completed levels (stars > 0) so it can reach 50/50",
+    "Optional: in game.tsx, block or redirect when the level param is greater than the unlocked level",
+    "Optional: raise the contrast of the empty stars on level cells",
+    "Before the store release: replace the AdMob test androidAppId in app.json and set EXPO_PUBLIC_ADMOB_INTERSTITIAL_ID / EXPO_PUBLIC_ADMOB_REWARDED_ID (they currently fall back to TestIds)"
+  ],
+  "critical_code_review_comments": [
+    "Rewarded levels (11, 26, 40-50) replace the interstitial instead of adding to it, so there is no 20/30s break on those levels. Confirm this is what the product spec intends.",
+    "GameBoard onLayout sets the size only once, so rotation or resize will not re-layout the bricks or the walls.",
+    "app.json uses the Google sample AdMob app ID ca-app-pub-3940256099942544~3347511713.",
+    "Native ad wrappers have sensible timeouts (10s interstitial, 15s rewarded) and handle errors; a native build is needed to verify real ads."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "92%"},
+  "seed_data_creation": "localStorage only (brick_unlocked_level=50, brick_stars) in the test browser; no shared data changed",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Web storage is AsyncStorage 2.2.0, which uses localStorage with JSON values: localStorage.setItem('brick_unlocked_level','50'). Balls are 14px-wide divs inside game-board, so you can read their transform to dodge the ball and force a loss. Winning was not automated."
+}

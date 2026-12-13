@@ -1,0 +1,169 @@
+{
+  "app_name": "Tuğla Kırıcı",
+  "personality": "7 Dark-First Utility DARK",
+  "personality_one_liner": "A high-contrast, neon-accented arcade experience built for fast reflexes and clear visibility.",
+  "color": {
+    "surface": "#121212",
+    "onSurface": "#FFFFFF",
+    "surfaceSecondary": "#1E1E1E",
+    "onSurfaceSecondary": "#E0E0E0",
+    "surfaceTertiary": "#2C2C2C",
+    "onSurfaceTertiary": "#CCCCCC",
+    "surfaceInverse": "#FFFFFF",
+    "onSurfaceInverse": "#121212",
+    "brand": "#FF3366",
+    "brandPrimary": "#FF3366",
+    "onBrandPrimary": "#FFFFFF",
+    "brandSecondary": "#00E5FF",
+    "onBrandSecondary": "#121212",
+    "brandTertiary": "#FFD700",
+    "onBrandTertiary": "#121212",
+    "success": "#00E676",
+    "onSuccess": "#121212",
+    "warning": "#FFEA00",
+    "onWarning": "#121212",
+    "error": "#FF1744",
+    "onError": "#FFFFFF",
+    "info": "#29B6F6",
+    "onInfo": "#121212",
+    "border": "#333333",
+    "borderStrong": "#555555",
+    "divider": "#2A2A2A",
+    "muted": "#888888",
+    "onBrand": "#FFFFFF"
+  },
+  "typography": {
+    "displayFontFamily": "Bebas Neue",
+    "textFontFamily": "Satoshi",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Handle spacing correctly dont have extra spaces where its not required, handle padding and margin corectly and subtle for buttons and components",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 6,
+    "md": 12,
+    "lg": 20,
+    "pill": 999
+  },
+  "shadow_tier": "0",
+  "navigation": "stack_only",
+  "icon_set": "Phosphor",
+  "glassmorphism": {
+    "enabled": "false",
+    "do's": [
+      "Use solid surfaces to maintain high performance for the game loop."
+    ],
+    "dont's": [
+      "Do not use blur effects on the game canvas or HUD as it drops frame rates."
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Home",
+      "purpose": "Start the game and set the arcade mood.",
+      "states": {
+        "loading": "Centered spinner with brandPrimary color.",
+        "empty": "N/A",
+        "error": "N/A"
+      },
+      "layout": "Full-screen background image (arcade cabinet) with a dark vertical gradient scrim (transparent to 80% surfaceInverse at bottom). Large Bebas Neue title 'TUĞLA KIRICI' at the top. A pulsing brandPrimary 'OYNA' (Play) button anchored at the bottom thumb zone."
+    },
+    {
+      "name": "LevelSelect",
+      "purpose": "Grid of 50 levels showing progress, locks, and stars.",
+      "states": {
+        "loading": "Skeleton grid of 50 squares.",
+        "empty": "N/A",
+        "error": "N/A"
+      },
+      "layout": "Scrollable grid using flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: md. Each level is a square card (surfaceSecondary). Locked levels are dimmed (muted text, no stars). Unlocked levels show the level number and 1-3 brandTertiary stars. Sticky 'Geri' (Back) button at the top."
+    },
+    {
+      "name": "Game",
+      "purpose": "The core brick breaker gameplay canvas.",
+      "states": {
+        "loading": "Large 3-2-1 countdown overlay in displayFontFamily.",
+        "empty": "N/A",
+        "error": "N/A"
+      },
+      "layout": "Top HUD showing Level, Score, and Lives using brandSecondary and brandPrimary accents. The main area is the game canvas. The paddle is a bright brandSecondary pill at the bottom. Bricks are various neon colors. Paddle movement is controlled by dragging the finger horizontally across the bottom zone."
+    },
+    {
+      "name": "AdCountdown",
+      "purpose": "Show a countdown before/after ads as required (20s for levels 2-25, 30s for 26-50).",
+      "states": {
+        "loading": "N/A",
+        "empty": "N/A",
+        "error": "N/A"
+      },
+      "layout": "Centered large countdown timer in displayFontFamily. Text 'Reklam Arası...' (Ad Break) above it. Solid surface background."
+    },
+    {
+      "name": "LevelCompleteModal",
+      "purpose": "Show results and next actions after winning or losing a level.",
+      "states": {
+        "loading": "N/A",
+        "empty": "N/A",
+        "error": "N/A"
+      },
+      "layout": "A surfaceSecondary modal centered on screen. Shows stars earned and score. Buttons: 'Tekrar Oyna' (Replay), 'Sonraki Bölüm' (Next Level), 'Menü' (Menu). Stacked vertically with md gap."
+    },
+    {
+      "name": "FinalCelebration",
+      "purpose": "Reward the player for beating level 50.",
+      "states": {
+        "loading": "N/A",
+        "empty": "N/A",
+        "error": "N/A"
+      },
+      "layout": "Full-screen image of the cartoon blonde girl in a red leather jacket. Gradient scrim at the bottom. Large text 'TEBRİKLER!' (Congratulations!) and floating heart animations (using brandPrimary). 'Ana Menüye Dön' (Return to Main Menu) button at the bottom."
+    }
+  ],
+  "images": {
+    "home_bg": {
+      "url": "https://images.unsplash.com/photo-1572289758057-3e0f4327833b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDB8MHwxfHNlYXJjaHwyfHxyZXRybyUyMGFyY2FkZSUyMGdhbWUlMjBzY3JlZW4lMjBpbGx1c3RyYXRpb258ZW58MHx8fHwxNzk3MjAxNjU0fDA&ixlib=rb-4.1.0&q=85",
+      "alt": "Retro Arcade cabinet"
+    },
+    "final_scene": {
+      "url": "https://images.unsplash.com/photo-1615635270808-ffcdc177e7f6?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzOTB8MHwxfHNlYXJjaHwyfHxjYXJ0b29uJTIwYmxvbmRlJTIwZ2lybCUyMHJlZCUyMGxlYXRoZXIlMjBqYWNrZXR8ZW58MHx8fHwxNzk3MjAxNjQ4fDA&ixlib=rb-4.1.0&q=85",
+      "alt": "Stylized cartoon blonde girl in a red leather jacket blowing kisses"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Implement a 2D physics engine or simple collision detection for the ball, paddle, and bricks. Use react-native-reanimated for the game loop to ensure 60fps.",
+    "Game Logic: Levels 1-10 have 1 ball. Levels 11-25 have 2 balls moving at different speeds. Levels 26-50 have 3 balls moving at different speeds.",
+    "Brick layouts must be randomized into 3 variations per level, with brick counts increasing proportionally as the level goes up.",
+    "Integrate react-native-google-mobile-ads for interstitial ads. Show a 20-second ad on level load for levels 2-25, and a 30-second ad for levels 26-50.",
+    "Use AsyncStorage to save level progress (locked/unlocked state) and stars earned per level.",
+    "Paddle movement must be controlled by dragging the finger horizontally (PanGestureHandler).",
+    "The final scene (Level 50 completion) must include floating heart animations over the provided image.",
+    "Ensure all UI text is in Turkish as requested.",
+    "Do not use glassmorphism or heavy shadows on the game screen to maintain high performance."
+  ]
+}
